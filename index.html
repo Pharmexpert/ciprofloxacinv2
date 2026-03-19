@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="uz">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="PharmFormula AI — Ципрофлоксацин қобиқли таблетка формуляцияларини баҳолаш ва оптималлаш тизими">
+    <title>PharmFormula AI — Фармацевтик формуляция оптимизатори</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+
+<body>
+
+    <!-- ==================== HEADER ==================== -->
+    <header class="header">
+        <div class="header-inner">
+            <a href="#" class="logo" onclick="showPage('dashboard')">
+                <div class="logo-icon">💊</div>
+                <span class="logo-text">PharmFormula AI</span>
+                <span class="logo-badge">v1.0</span>
+            </a>
+            <nav class="nav-tabs" id="navTabs">
+                <button class="nav-tab active" onclick="showPage('dashboard')">🏠 Дашборд</button>
+                <button class="nav-tab" onclick="showPage('allFormulations')">📋 Барча таркиблар</button>
+                <button class="nav-tab" onclick="showPage('comparison')">📊 Солиштириш</button>
+                <button class="nav-tab" onclick="showPage('dosageForm')">💊 Тайёр дори тури</button>
+                <div class="nav-dropdown">
+                    <button class="nav-tab nav-dropdown-trigger" onclick="toggleDropdown(event)">🧪 Моддалар базаси
+                        ▾</button>
+                    <div class="nav-dropdown-menu" id="materialsDropdown">
+                        <button class="dropdown-item" onclick="showPage('excipientDb'); closeDropdown()">🧪 Ёрдамчи
+                            моддалар базаси</button>
+                        <button class="dropdown-item" onclick="showPage('activeIngredientDb'); closeDropdown()">💊 Фаол
+                            моддалар базаси</button>
+                    </div>
+                </div>
+                <button class="nav-tab" onclick="showPage('literature')">📚 Адабиётлар</button>
+                <button class="nav-tab" onclick="showPage('newFormulation')">➕ Янги таркиб</button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- ==================== MAIN CONTENT ==================== -->
+    <main class="main-content">
+
+        <!-- ========== DASHBOARD ========== -->
+        <div class="page active" id="page-dashboard">
+            <div class="dashboard-hero">
+                <h1 id="dashboardTitle">🏆 Топ 5 Формуляция — Ципрофлоксацин</h1>
+                <p id="dashboardDesc">Барча тайёр дори турлари баҳоланди. Қуйида энг яхши 5 таси келтирилган.</p>
+                <div class="view-mode-toggle" style="margin-top:12px">
+                    <button class="view-mode-btn active" onclick="switchViewMode('bio')">🧬 Биофармацевтик</button>
+                    <button class="view-mode-btn" onclick="switchViewMode('tech')">🔧 Технологик</button>
+                </div>
+            </div>
+
+            <div class="stats-bar" id="statsBar"></div>
+            <div class="section-title"><span class="icon">🥇</span> <span id="top5SectionTitle">Энг яхши 5 та
+                    формуляция</span></div>
+            <div class="top5-grid" id="top5Grid"></div>
+        </div>
+
+        <!-- ========== ALL FORMULATIONS ========== -->
+        <div class="page" id="page-allFormulations">
+            <div class="section-title-row">
+                <div class="section-title"><span class="icon">📋</span> Барча формуляциялар рейтинги</div>
+                <div class="view-mode-toggle">
+                    <button class="view-mode-btn active" onclick="switchViewMode('bio')">🧬 Биофармацевтик</button>
+                    <button class="view-mode-btn" onclick="switchViewMode('tech')">🔧 Технологик</button>
+                </div>
+            </div>
+            <div class="formulations-table-wrap">
+                <table class="formulations-table" id="allFormulationsTable">
+                    <thead id="allFormulationsThead">
+                    </thead>
+                    <tbody id="allFormulationsTbody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ========== COMPARISON ========== -->
+        <div class="page" id="page-comparison">
+            <div class="section-title-row">
+                <div class="section-title"><span class="icon">📊</span> Формуляцияларни солиштириш</div>
+                <div class="view-mode-toggle">
+                    <button class="view-mode-btn active" onclick="switchViewMode('bio')">🧬 Биофармацевтик</button>
+                    <button class="view-mode-btn" onclick="switchViewMode('tech')">🔧 Технологик</button>
+                </div>
+            </div>
+            <div class="comparison-controls">
+                <select class="comparison-select" id="compareSelect1" onchange="updateComparison()"></select>
+                <select class="comparison-select" id="compareSelect2" onchange="updateComparison()"></select>
+            </div>
+            <div class="comparison-chart-wrap">
+                <div><canvas id="radarCompare"></canvas></div>
+                <div id="comparisonDetails"></div>
+
+            </div>
+        </div>
+
+        <!-- ========== EXCIPIENT DATABASE ========== -->
+        <div class="page" id="page-excipientDb">
+            <div class="section-title-row">
+                <div class="section-title"><span class="icon">🧪</span> Ёрдамчи моддалар базаси</div>
+                <button class="btn btn-primary btn-sm" onclick="openAddSubstanceModal('excipient')">➕ Янги модда
+                    қўшиш</button>
+            </div>
+            <div class="search-bar">
+                <input type="text" class="search-input" id="excipientSearch" placeholder="Модда номини қидириш..."
+                    oninput="filterExcipients()">
+            </div>
+            <div class="filter-buttons" id="excipientFilters"></div>
+            <div class="excipient-grid" id="excipientGrid" style="margin-top:1rem;"></div>
+        </div>
+
+        <!-- ========== ACTIVE INGREDIENT DATABASE ========== -->
+        <div class="page" id="page-activeIngredientDb">
+            <div class="section-title-row">
+                <div class="section-title"><span class="icon">💊</span> Фаол моддалар базаси</div>
+                <button class="btn btn-primary btn-sm" onclick="openAddSubstanceModal('active')">➕ Янги модда
+                    қўшиш</button>
+            </div>
+            <div class="search-bar">
+                <input type="text" class="search-input" id="activeIngredientSearch"
+                    placeholder="Фаол модда номини қидириш..." oninput="filterActiveIngredients()">
+            </div>
+            <div class="filter-buttons" id="activeIngredientFilters"></div>
+            <div class="excipient-grid" id="activeIngredientGrid" style="margin-top:1rem;"></div>
+        </div>
+
+        <!-- ========== ТАЙЁР ДОРИ ТУРИ ========== -->
+        <div class="page" id="page-dosageForm">
+            <div class="section-title-row">
+                <div class="section-title"><span class="icon">💊</span> Тайёр дори тури <span id="dosageFormCount"
+                        style="font-size:0.85rem;color:var(--accent-cyan);font-weight:600;margin-left:8px"></span></div>
+                <button class="btn btn-primary btn-sm" onclick="openDosageFormModal()">➕ Янги тайёр дори тури</button>
+            </div>
+            <p style="color:var(--text-secondary);margin-bottom:1.5rem;">Дори шаклини танланг, фаол ва ёрдамчи
+                моддаларни қўшинг, биофармацевтик прогнозни кўринг.</p>
+            <div class="excipient-grid" id="dosageFormGrid" style="margin-top:1rem;"></div>
+            <div id="dosageFormEmpty" style="text-align:center;padding:3rem;color:var(--text-muted)">
+                <div style="font-size:3rem;margin-bottom:1rem">💊</div>
+                <p>Ҳали тайёр дори тури яратилмаган.</p>
+                <p>"➕ Янги тайёр дори тури" тугмасини босинг.</p>
+            </div>
+        </div>
+
+        <!-- ========== LITERATURE ========== -->
+        <div class="page" id="page-literature">
+            <div class="literature-section">
+                <div class="section-title"><span class="icon">📚</span> Илмий адабиётлар шарҳи</div>
+                <p style="color:var(--text-secondary);margin-bottom:1.5rem;">Ципрофлоксацин таблетка формуляцияси, AI/ML
+                    инструментлари ва биофармацевтик башорат бўйича илмий мақолалар</p>
+                <div id="literatureList"></div>
+            </div>
+        </div>
+
+        <!-- ========== NEW FORMULATION ========== -->
+        <div class="page" id="page-newFormulation">
+            <div class="new-form-container">
+                <div class="section-title"><span class="icon">➕</span> Янги формуляцияни баҳолаш</div>
+                <p style="color:var(--text-secondary);margin-bottom:1.5rem;">Ўз таркибингизни киритинг ва баҳолаш
+                    натижасини кўринг</p>
+                <div class="form-group">
+                    <label>Дори номи</label>
+                    <input type="text" id="newName" placeholder="Масалан: Ципрофлоксацин Янги">
+                </div>
+                <div class="form-group">
+                    <label>Ядро таркиби (Core)</label>
+                    <div id="newCoreIngredients"></div>
+                    <button class="btn btn-secondary btn-sm" onclick="addIngredientRow('core')"
+                        style="margin-top:8px;">+ Модда қўшиш</button>
+                </div>
+                <div class="form-group">
+                    <label>Қобиқ таркиби (Coating)</label>
+                    <div id="newCoatingIngredients"></div>
+                    <button class="btn btn-secondary btn-sm" onclick="addIngredientRow('coating')"
+                        style="margin-top:8px;">+ Модда қўшиш</button>
+                </div>
+                <button class="btn btn-primary" onclick="evaluateNewFormulation()" style="margin-top:1rem;">🔬
+                    Баҳолаш</button>
+                <div id="newFormulationResult" style="margin-top:1.5rem;"></div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- ==================== FOOTER ==================== -->
+    <footer class="site-footer">
+        <div class="footer-inner">
+            <div class="footer-org">«Фармацевтика маҳсулотлари хавфсизлиги маркази» давлат муассасаси</div>
+            <div class="footer-author">Зайнидинов А.О., илмий раҳбар: Джалилов Х.К.</div>
+            <div class="footer-copy">© Барча ҳуқуқлар ҳимояланган.</div>
+        </div>
+    </footer>
+
+    <!-- ==================== DETAIL MODAL ==================== -->
+    <div class="modal-overlay" id="detailModal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal()">✕</button>
+            <div class="modal-header" id="modalHeader"></div>
+            <div class="radar-container"><canvas id="radarDetail"></canvas></div>
+            <div class="criteria-grid" id="modalCriteria"></div>
+            <h3 style="margin:1.5rem 0 0.8rem;font-size:1rem;">📝 Тавсиялар</h3>
+            <ul class="recommendations-list" id="modalRecommendations"></ul>
+            <h3 style="margin:1.5rem 0 0.8rem;font-size:1rem;">🧪 Таркиб</h3>
+            <table class="composition-table" id="modalComposition">
+                <thead>
+                    <tr>
+                        <th>Модда</th>
+                        <th>Категория</th>
+                        <th>Миқдор</th>
+                        <th>Оптимал</th>
+                    </tr>
+                </thead>
+                <tbody id="modalCompositionBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ==================== SUBSTANCE ADD/EDIT MODAL ==================== -->
+    <div class="modal-overlay" id="substanceModal">
+        <div class="modal-content substance-modal-content">
+            <button class="modal-close" onclick="closeSubstanceModal()">✕</button>
+            <div class="modal-header">
+                <h2 id="substanceModalTitle">➕ Янги модда қўшиш</h2>
+            </div>
+            <form id="substanceForm" onsubmit="event.preventDefault(); saveSubstance();">
+                <input type="hidden" id="sf_editId" value="">
+                <input type="hidden" id="sf_type" value="excipient">
+
+                <!-- Асосий маълумотлар -->
+                <div class="form-section-title">📋 Асосий маълумотлар</div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Инглизча номи *</label>
+                        <input type="text" id="sf_name" required placeholder="Ciprofloxacin HCl">
+                    </div>
+                    <div class="form-group">
+                        <label>Русча номи</label>
+                        <input type="text" id="sf_nameRu" placeholder="Ципрофлоксацина гидрохлорид">
+                    </div>
+                    <div class="form-group">
+                        <label>Ўзбекча номи</label>
+                        <input type="text" id="sf_nameUz" placeholder="Ципрофлоксацин гидрохлорид">
+                    </div>
+                    <div class="form-group">
+                        <label>Тижорий номи</label>
+                        <input type="text" id="sf_tradeName" placeholder="Cipro / Ciprobay">
+                    </div>
+                    <div class="form-group">
+                        <label>CAS рақами</label>
+                        <input type="text" id="sf_casNumber" placeholder="86393-32-0">
+                    </div>
+                    <div class="form-group">
+                        <label>Тоифа *</label>
+                        <select id="sf_category" required></select>
+                    </div>
+                </div>
+
+                <!-- Физик-кимёвий хоссалар -->
+                <div class="form-section-title">⚗️ Физик-кимёвий хоссалар</div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Молекуляр масса</label>
+                        <input type="number" id="sf_molecularWeight" step="0.01" placeholder="385.82">
+                    </div>
+                    <div class="form-group">
+                        <label>Эмпирик формула</label>
+                        <input type="text" id="sf_empiricalFormula" placeholder="C₁₇H₁₈FN₃O₃·HCl">
+                    </div>
+                    <div class="form-group">
+                        <label>Эришлик (сувда)</label>
+                        <input type="text" id="sf_solubilityWater" placeholder="30 мг/мл">
+                    </div>
+                    <div class="form-group">
+                        <label>Эришлик (спиртда)</label>
+                        <input type="text" id="sf_solubilityEthanol" placeholder="Кам эрийди">
+                    </div>
+                    <div class="form-group">
+                        <label>Эриш нуқтаси (°C, мин)</label>
+                        <input type="number" id="sf_meltingPointMin" step="0.1" placeholder="255">
+                    </div>
+                    <div class="form-group">
+                        <label>Эриш нуқтаси (°C, макс)</label>
+                        <input type="number" id="sf_meltingPointMax" step="0.1" placeholder="257">
+                    </div>
+                    <div class="form-group">
+                        <label>pH (типик)</label>
+                        <input type="number" id="sf_pHTypical" step="0.1" placeholder="3.8">
+                    </div>
+                    <div class="form-group">
+                        <label>Гигроскоплик</label>
+                        <select id="sf_hygroscopicity">
+                            <option value="Жуда паст">Жуда паст</option>
+                            <option value="Паст">Паст</option>
+                            <option value="Ўрта" selected>Ўрта</option>
+                            <option value="Юқори">Юқори</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Технологик хоссалар (фақат ёрдамчи моддалар учун) -->
+                <div id="sf_techSection">
+                    <div class="form-section-title">🔧 Технологик хоссалар</div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Прессланувчанлик (0-1)</label>
+                            <input type="number" id="sf_compressibility" min="0" max="1" step="0.01" placeholder="0.85">
+                        </div>
+                        <div class="form-group">
+                            <label>Сочилувчанлик (0-1)</label>
+                            <input type="number" id="sf_flowability" min="0" max="1" step="0.01" placeholder="0.65">
+                        </div>
+                        <div class="form-group">
+                            <label>Карр индекси</label>
+                            <input type="number" id="sf_carrIndex" min="0" max="100" step="1" placeholder="15">
+                        </div>
+                        <div class="form-group">
+                            <label>Хауснер нисбати</label>
+                            <input type="number" id="sf_hausnerRatio" min="1" max="2" step="0.01" placeholder="1.18">
+                        </div>
+                        <div class="form-group">
+                            <label>Мослик ципро. билан (0-1)</label>
+                            <input type="number" id="sf_compatibility" min="0" max="1" step="0.01" placeholder="0.95">
+                        </div>
+                        <div class="form-group">
+                            <label>Барқарорлик ҳиссаси (0-1)</label>
+                            <input type="number" id="sf_stabilityContribution" min="0" max="1" step="0.01"
+                                placeholder="0.85">
+                        </div>
+                        <div class="form-group">
+                            <label>Эришга таъсир (0-1)</label>
+                            <input type="number" id="sf_dissolutionEffect" min="0" max="1" step="0.01"
+                                placeholder="0.70">
+                        </div>
+                        <div class="form-group">
+                            <label>Парчалашга таъсир (0-1)</label>
+                            <input type="number" id="sf_disintegrationEffect" min="0" max="1" step="0.01"
+                                placeholder="0.60">
+                        </div>
+                        <div class="form-group">
+                            <label>Оптимал миқдор (мин %)</label>
+                            <input type="number" id="sf_optimalMin" min="0" max="100" step="0.1" placeholder="5">
+                        </div>
+                        <div class="form-group">
+                            <label>Оптимал миқдор (макс %)</label>
+                            <input type="number" id="sf_optimalMax" min="0" max="100" step="0.1" placeholder="40">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Биофармацевтик хоссалар (фақат фаол моддалар учун) -->
+                <div id="sf_bioSection" style="display:none">
+                    <div class="form-section-title">🧬 Биофармацевтик хоссалар</div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>BCS синфи</label>
+                            <select id="sf_bcsClass">
+                                <option value="I">I — Юқори эришлик, юқори ўтказувчанлик</option>
+                                <option value="II">II — Паст эришлик, юқори ўтказувчанлик</option>
+                                <option value="III">III — Юқори эришлик, паст ўтказувчанлик</option>
+                                <option value="IV">IV — Паст эришлик, паст ўтказувчанлик</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>pKa (вергул билан ажратинг)</label>
+                            <input type="text" id="sf_pKa" placeholder="6.09, 8.74">
+                        </div>
+                        <div class="form-group">
+                            <label>logP</label>
+                            <input type="number" id="sf_logP" step="0.01" placeholder="0.28">
+                        </div>
+                        <div class="form-group">
+                            <label>Биомавжудлик (%)</label>
+                            <input type="number" id="sf_bioavailability" min="0" max="100" step="1" placeholder="75">
+                        </div>
+                        <div class="form-group">
+                            <label>Ярим чиқиш даври</label>
+                            <input type="text" id="sf_halfLife" placeholder="4 соат">
+                        </div>
+                        <div class="form-group">
+                            <label>Шимилиш жойи</label>
+                            <input type="text" id="sf_absorptionSite" placeholder="Проксимал ингичка ичак">
+                        </div>
+                        <div class="form-group">
+                            <label>Терапевтик тоифа</label>
+                            <input type="text" id="sf_therapeuticCategory" placeholder="Фторхинолон антибиотик">
+                        </div>
+                        <div class="form-group">
+                            <label>Таъсир механизми</label>
+                            <input type="text" id="sf_mechanismOfAction" placeholder="ДНК-гираза ингибитори">
+                        </div>
+                        <div class="form-group">
+                            <label>Дозалар (мг, вергул)</label>
+                            <input type="text" id="sf_doses" placeholder="250, 500, 750">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Барқарорлик -->
+                <div class="form-section-title">🏛️ Барқарорлик</div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Ёруғликка чидамлилик</label>
+                        <input type="text" id="sf_stabilityLight" placeholder="Ёруғликка сезгир">
+                    </div>
+                    <div class="form-group">
+                        <label>Ҳароратга чидамлилик</label>
+                        <input type="text" id="sf_stabilityHeat" placeholder="40°C/75% RH да барқарор">
+                    </div>
+                </div>
+
+                <!-- Хавфсизлик -->
+                <div class="form-section-title">✅ Хавфсизлик</div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="sf_gras" checked> GRAS мақоми
+                        </label>
+                    </div>
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="sf_fdaApproved" checked> FDA тасдиқланган
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Тавсиф -->
+                <div class="form-section-title">📝 Тавсиф</div>
+                <div class="form-group">
+                    <textarea id="sf_description" rows="3" placeholder="Модда ҳақида қисқа тавсиф..."></textarea>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeSubstanceModal()">Бекор қилиш</button>
+                    <button type="submit" class="btn btn-primary">💾 Сақлаш</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== ТАЙЁР ДОРИ ТУРИ МОДАЛИ ==================== -->
+    <div class="modal-overlay" id="dosageFormModal">
+        <div class="modal-content" style="max-width:800px;max-height:90vh;overflow-y:auto">
+            <h2 id="dosageFormModalTitle">💊 Янги тайёр дори тури</h2>
+            <form id="dosageFormForm" onsubmit="event.preventDefault(); saveDosageForm()">
+                <input type="hidden" id="df_editId">
+
+                <!-- 1. Дори шакли -->
+                <div class="form-section-title">📋 1-қадам: Дори шакли</div>
+                <div class="form-grid">
+                    <div class="form-group" style="grid-column:1/-1">
+                        <label>Дори номи</label>
+                        <input type="text" id="df_name" placeholder="Масалан: Ципрофлоксацин 500мг" required>
+                    </div>
+                    <div class="form-group" style="grid-column:1/-1">
+                        <label>Дори шакли</label>
+                        <select id="df_dosageForm" onchange="onDosageFormChange()" required>
+                            <option value="">— Танланг —</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Доза (мг)</label>
+                        <input type="number" id="df_dose" placeholder="500" min="1" step="1">
+                    </div>
+                    <div class="form-group">
+                        <label>Ишлаб чиқарувчи</label>
+                        <input type="text" id="df_manufacturer" placeholder="Масалан: Nobel Pharma">
+                    </div>
+                </div>
+
+                <!-- 2. Фаол модда -->
+                <div class="form-section-title">💊 2-қадам: Фаол модда</div>
+                <div class="form-grid">
+                    <div class="form-group" style="grid-column:1/-1">
+                        <label>Фаол модда</label>
+                        <select id="df_activeIngredient" required>
+                            <option value="">— Фаол моддалар базасидан танланг —</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="df_activeIngredientInfo" class="ingredient-preview" style="display:none"></div>
+
+                <!-- 3. Ёрдамчи моддалар -->
+                <div class="form-section-title">🧪 3-қадам: Ёрдамчи моддалар</div>
+                <div class="form-group">
+                    <label>Ёрдамчи модда қўшиш</label>
+                    <div style="display:flex;gap:8px">
+                        <select id="df_excipientSelect" style="flex:1">
+                            <option value="">— Ёрдамчи моддалар базасидан танланг —</option>
+                        </select>
+                        <input type="number" id="df_excipientAmount" placeholder="%" style="width:80px" min="0.1"
+                            max="100" step="0.1">
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="addExcipientToDosage()">+
+                            Қўшиш</button>
+                    </div>
+                </div>
+                <div id="df_excipientChips" class="ingredient-chips"></div>
+
+                <!-- 4. Қобиқ таркиби (фақат қобиқли шакллар учун) -->
+                <div id="df_coatingSection" style="display:none">
+                    <div class="form-section-title">🛡️ 4-қадам: Қобиқ таркиби</div>
+                    <div class="form-group">
+                        <label>Қобиқ модда қўшиш</label>
+                        <div style="display:flex;gap:8px">
+                            <select id="df_coatingSelect" style="flex:1">
+                                <option value="">— Қобиқловчи моддани танланг —</option>
+                            </select>
+                            <input type="number" id="df_coatingAmount" placeholder="%" style="width:80px" min="0.1"
+                                max="100" step="0.1">
+                            <button type="button" class="btn btn-secondary btn-sm"
+                                onclick="addCoatingMaterialToDosage()">+ Қўшиш</button>
+                        </div>
+                    </div>
+                    <div id="df_coatingChips" class="ingredient-chips"></div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeDosageFormModal()">Бекор
+                        қилиш</button>
+                    <button type="submit" class="btn btn-primary">💾 Сақлаш</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== ПРОГНОЗ МОДАЛИ ==================== -->
+    <div class="modal-overlay" id="dosagePredictionModal">
+        <div class="modal-content" style="max-width:950px;max-height:92vh;overflow-y:auto">
+            <h2 id="predictionModalTitle">📊 Биофармацевтик прогноз</h2>
+            <button class="modal-close" onclick="closePredictionModal()"
+                style="position:absolute;top:1rem;right:1rem;background:none;border:none;color:var(--text-secondary);font-size:1.5rem;cursor:pointer">✕</button>
+
+            <!-- Умумий баҳо -->
+            <div id="pred_summary" class="prediction-summary"></div>
+
+            <!-- PK кўрсаткичлари -->
+            <div id="pred_pkParams" class="pk-params-grid"></div>
+
+            <!-- Концентрация-вақт диаграммаси -->
+            <div class="prediction-chart-container">
+                <h3 style="color:var(--accent-cyan);margin-bottom:1rem">📈 Плазмадаги концентрация — вақт</h3>
+                <div class="pk-chart-wrapper">
+                    <canvas id="pkChart"></canvas>
+                </div>
+            </div>
+
+            <!-- ТЕХНОЛОГИК ПРОГНОЗ -->
+            <div class="tech-prediction-section">
+                <h3 style="color:var(--accent-amber);margin-bottom:1rem">🔧 Технологик прогноз</h3>
+                <div id="pred_techScore" class="prediction-summary" style="margin-bottom:1rem"></div>
+                <div id="pred_techCriteria" class="tech-criteria-grid"></div>
+            </div>
+
+            <!-- Технологик радар диаграмма -->
+            <div class="tech-prediction-section" style="margin-top:1rem">
+                <h3 style="color:var(--accent-amber);margin-bottom:1rem">🗔️ Технологик параметрлар радари</h3>
+                <div class="radar-chart-wrapper">
+                    <canvas id="techRadarChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Таркиб жадвали -->
+            <div class="tech-prediction-section" style="margin-top:1rem">
+                <h3 style="color:var(--accent-cyan);margin-bottom:1rem">📋 Таркиб</h3>
+                <div id="pred_compositionTable"></div>
+            </div>
+
+            <!-- Технологик тавсиялар -->
+            <div id="pred_techRecommendations" class="prediction-recommendations" style="margin-top:1rem"></div>
+
+            <!-- Организмдаги босқичлар -->
+            <div id="pred_bodyStages" class="body-stages-container">
+                <h3 style="color:var(--accent-emerald);margin-bottom:1rem">🔄 Организмдаги босқичлар</h3>
+                <div id="pred_stagesTimeline" class="stages-timeline"></div>
+            </div>
+
+            <!-- Эриш прогнози -->
+            <div id="pred_dissolution" class="dissolution-prediction"></div>
+
+            <!-- Тавсиялар -->
+            <div id="pred_recommendations" class="prediction-recommendations"></div>
+
+            <div class="form-actions" style="margin-top:1.5rem">
+                <button class="btn btn-secondary" onclick="closePredictionModal()">Ёпиш</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+
+    <!-- Scripts -->
+    <script src="js/excipients.js"></script>
+    <script src="js/active-ingredients.js"></script>
+    <script src="js/formulations.js"></script>
+    <script src="js/scoring.js"></script>
+    <script src="js/dosage-forms.js"></script>
+    <script src="js/pharma-model.js"></script>
+    <script src="js/app.js"></script>
+
+</body>
+
+</html>
